@@ -131,6 +131,16 @@ per server process.
 | GET | /api/admin/trade/posts | admin token, `?status=&category=&search=&page=&limit=` |
 | PATCH | /api/admin/trade/posts/:id/status | admin token, `{status, verified}` |
 
+New trade posts include an `expiresAt` timestamp and are removed after 30 days.
+The app should show that date on post details and the user's post list. The
+owner receives an in-app notification and, when an FCM token is registered, a
+push reminder about three days before expiry. Expired posts are hidden from
+public and owner post endpoints immediately; an hourly job permanently removes
+them from MongoDB. For hosts that sleep, configure an external scheduler to
+POST `/api/internal/cron/trade-post-expiry` with the `x-cron-secret` header
+matching the server's `CRON_SECRET`, at least hourly. The same scheduler also
+supports `/api/internal/cron/digest`.
+
 ### Market
 Same pattern as Trade, under `/api/market/categories` and `/api/market/ads`
 (fields: title, category, price, year, location, phone, description, condition, negotiable; up to 4 photos).

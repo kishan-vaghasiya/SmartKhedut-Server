@@ -5,12 +5,12 @@ const morgan = require('morgan');
 const path = require('path');
 const connectDB = require('./src/config/db');
 const { getFirebaseAdmin } = require('./src/config/firebase');
+const { startScheduler } = require('./src/jobs/scheduler');
 const apiRoutes = require('./src/routes');
 const { errorHandler, notFound } = require('./src/middleware/errorHandler');
 
 const app = express();
 
-connectDB();
 getFirebaseAdmin(); // logs a clear warning at boot if push notifications aren't configured yet
 
 app.use(cors());
@@ -31,8 +31,14 @@ app.use(notFound);
 app.use(errorHandler);
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
-});
+
+if (process.env.NODE_ENV !== 'test') {
+  connectDB().then(() => {
+    startScheduler();
+    app.listen(PORT, () => {
+      console.log(`Server running on http://localhost:${PORT}`);
+    });
+  });
+}
 
 module.exports = app;

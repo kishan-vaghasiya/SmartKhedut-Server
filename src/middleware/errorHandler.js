@@ -5,6 +5,17 @@ const { error } = require('../utils/apiResponse');
 function errorHandler(err, _req, res, _next) {
   console.error(err);
 
+  if (
+    err.name === 'MongoServerSelectionError'
+    || err.name === 'MongoNetworkTimeoutError'
+    || err.name === 'MongoNetworkError'
+  ) {
+    return error(res, {
+      statusCode: 503,
+      message: 'Database temporarily unavailable. Please try again.',
+    });
+  }
+
   if (err.name === 'MulterError') {
     let message = err.message;
     if (err.code === 'LIMIT_FILE_SIZE') message = 'Each photo must be smaller than 5MB';

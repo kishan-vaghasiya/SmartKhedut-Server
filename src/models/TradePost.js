@@ -23,10 +23,13 @@ const tradePostSchema = new mongoose.Schema(
     verified: { type: Boolean, default: false },
     status: { type: String, enum: ['active', 'pending', 'rejected', 'hidden'], default: 'active' },
     rating: { type: Number, default: 0, min: 0, max: 5 },
+    expiresAt: { type: Date },
+    expiryReminderSentAt: { type: Date, select: false },
   },
   { timestamps: true },
 );
 
 tradePostSchema.index({ name: 'text', location: 'text' });
+tradePostSchema.index({ expiresAt: 1, expiryReminderSentAt: 1 });
 
 module.exports = mongoose.model('TradePost', tradePostSchema);

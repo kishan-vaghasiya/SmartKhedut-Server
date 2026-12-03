@@ -1,5 +1,10 @@
 const mongoose = require('mongoose');
+const dns = require('dns');
 const AppRating = require('../models/AppRating');
+
+// Prefer IPv4 when the host resolves both address families. Some macOS/VPN
+// setups route Atlas' IPv6-mapped addresses poorly.
+dns.setDefaultResultOrder('ipv4first');
 
 async function ensureUserIndexes() {
   try {
@@ -33,10 +38,16 @@ async function ensureAppRatingIndexes() {
 const connectDB = async () => {
   try {
     const mongoUri = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/smartkhedut';
-    const conn = await mongoose.connect(mongoUri);
+    const conn = await mongoose.connect(mongoUri, {
+      family: 4,
+      serverSelectionTimeoutMS: 10000,
+      connectTimeoutMS: 10000,
+      bufferCommands: true,
+    });
     console.log(`MongoDB connected: ${conn.connection.host}`);
     await ensureUserIndexes();
     await ensureAppRatingIndexes();
+    return conn;
   } catch (err) {
     console.error(`MongoDB connection error: ${err.message}`);
     if (!process.env.MONGO_URI) {

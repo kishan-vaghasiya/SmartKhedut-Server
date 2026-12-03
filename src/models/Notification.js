@@ -1,6 +1,12 @@
 const mongoose = require('mongoose');
 
-const NOTIFICATION_TYPES = ['broadcast', 'password_reset_approved', 'password_reset_rejected'];
+const NOTIFICATION_TYPES = [
+  'broadcast',
+  'password_reset_approved',
+  'password_reset_rejected',
+  'daily_digest',
+  'trade_post_expiry_reminder',
+];
 
 // One row per notification. Two kinds live in this collection:
 //   - Broadcasts sent from the admin panel (recipientUser = null). One row is
@@ -16,6 +22,7 @@ const notificationSchema = new mongoose.Schema(
     type: { type: String, enum: NOTIFICATION_TYPES, default: 'broadcast' },
     sentBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Admin' },
     recipientUser: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    postId: { type: mongoose.Schema.Types.ObjectId, ref: 'TradePost' },
     status: { type: String, enum: ['sent', 'failed'], default: 'sent' },
     error: { type: String, default: '' },
     recipientCount: { type: Number, default: 0 }, // devices targeted at send time

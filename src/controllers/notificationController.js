@@ -308,7 +308,7 @@ const getUserNotifications = asyncHandler(async (req, res) => {
 
   const [items, total] = await Promise.all([
     Notification.find(filter)
-      .select('title body imageUrl type recipientUser sentBy createdAt')
+      .select('title body imageUrl type recipientUser postId sentBy createdAt')
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit)

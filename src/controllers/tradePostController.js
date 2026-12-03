@@ -4,11 +4,14 @@ const asyncHandler = require('../middleware/asyncHandler');
 const { success, error } = require('../utils/apiResponse');
 const { getPagination, buildPaginationMeta } = require('../utils/pagination');
 const { toPublicUrl } = require('../utils/fileUrl');
+const { addUnexpiredFilter, getPostExpiryDate, isPostExpired } = require('../utils/postExpiry');
 
 function serialize(req, post) {
   const obj = post.toObject ? post.toObject() : post;
+  delete obj.expiryReminderSentAt;
   return {
     ...obj,
+    expiresAt: obj.expiresAt || (obj.createdAt ? getPostExpiryDate(obj.createdAt) : null),
     photos: (obj.photos || []).map((p) => toPublicUrl(req, p)),
   };
 }
@@ -26,6 +29,7 @@ const listPosts = asyncHandler(async (req, res) => {
   } else {
     filter.status = { $in: ['active', 'pending'] };
   }
+  addUnexpiredFilter(filter);
 
   if (category) filter.category = category;
   if (location) filter.location = new RegExp(location, 'i');
@@ -61,7 +65,7 @@ const getPost = asyncHandler(async (req, res) => {
   const post = await TradePost.findById(req.params.id)
     .populate('category', 'name nameEn slug icon')
     .populate('seller', 'username mobile location verified');
-  if (!post) return error(res, { statusCode: 404, message: 'Post not found' });
+  if (!post || isPostExpired(post)) return error(res, { statusCode: 404, message: 'Post not found' });
   return success(res, { message: 'Post fetched', data: serialize(req, post) });
 });
 
@@ -69,6 +73,7 @@ const getPost = asyncHandler(async (req, res) => {
 const listMyPosts = asyncHandler(async (req, res) => {
   const { page, limit, skip } = getPagination(req.query);
   const filter = { seller: req.user._id };
+  addUnexpiredFilter(filter);
   if (req.query.status) filter.status = req.query.status;
 
   const [posts, total] = await Promise.all([
@@ -104,6 +109,7 @@ const createPost = asyncHandler(async (req, res) => {
     return error(res, { statusCode: 400, message: 'At least one photo is required' });
   }
   const photos = files.map((f) => `/uploads/trade/${f.filename}`);
+  const createdAt = new Date();
 
   const post = await TradePost.create({
     name,
@@ -118,6 +124,8 @@ const createPost = asyncHandler(async (req, res) => {
     seller: req.user._id,
     postedBy: 'farmer',
     status: 'active',
+    createdAt,
+    expiresAt: getPostExpiryDate(createdAt),
   });
 
   const populated = await post.populate([
@@ -238,6 +246,7 @@ const adminCreatePost = asyncHandler(async (req, res) => {
     photos = [req.body.image];
   }
 
+  const createdAt = new Date();
   const post = await TradePost.create({
     name,
     nameEn,
@@ -255,6 +264,8 @@ const adminCreatePost = asyncHandler(async (req, res) => {
     status: status || 'active',
     verified: verified === undefined ? true : verified,
     rating: rating || 0,
+    createdAt,
+    expiresAt: getPostExpiryDate(createdAt),
   });
 
   const populated = await post.populate({ path: 'category', select: 'name nameEn slug icon' });

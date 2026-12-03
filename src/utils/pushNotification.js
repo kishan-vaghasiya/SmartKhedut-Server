@@ -11,7 +11,8 @@
 const { getFirebaseAdmin } = require('../config/firebase');
 
 // Must match the channel the Android app creates in MainApplication.kt.
-const ANDROID_CHANNEL_ID = 'smartkisan_alerts_v2';
+const ANDROID_CHANNEL_ID = 'smartkisan_alerts_v3';
+const NOTIFICATION_SOUND = 'smartkisan_notification';
 // Must match android/app/src/main/res/drawable/ic_stat_notification.xml.
 const ANDROID_SMALL_ICON = 'ic_stat_notification';
 const NOTIFICATION_COLOR = '#2D6A10';
@@ -49,7 +50,7 @@ function buildMessage({ title, body, imageUrl, data }) {
         channelId: ANDROID_CHANNEL_ID,
         icon: ANDROID_SMALL_ICON,
         color: NOTIFICATION_COLOR,
-        sound: 'default',
+        sound: NOTIFICATION_SOUND,
         priority: 'high',
         visibility: 'public',
         defaultVibrateTimings: true,
@@ -58,7 +59,7 @@ function buildMessage({ title, body, imageUrl, data }) {
     },
     apns: {
       headers: { 'apns-priority': '10' },
-      payload: { aps: { sound: 'default' } },
+      payload: { aps: { sound: `${NOTIFICATION_SOUND}.wav` } },
       ...(imageUrl ? { fcmOptions: { imageUrl } } : {}),
     },
   };
