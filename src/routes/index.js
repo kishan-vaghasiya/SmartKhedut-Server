@@ -8,6 +8,7 @@ const notificationRoutes = require('./notificationRoutes');
 const newsRoutes = require('./newsRoutes');
 const appRatingRoutes = require('./appRatingRoutes');
 const dailyUseRoutes = require('./dailyUseRoutes');
+const savedPostRoutes = require('./savedPostRoutes');
 
 const router = express.Router();
 
@@ -20,6 +21,7 @@ router.use(notificationRoutes);
 router.use(newsRoutes);
 router.use('/v1', appRatingRoutes);
 router.use(dailyUseRoutes);
+router.use(savedPostRoutes);
 
 router.get('/health', (_req, res) => res.json({ success: true, message: 'API is healthy' }));
 
