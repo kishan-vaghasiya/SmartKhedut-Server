@@ -30,6 +30,37 @@ async function protectUser(req, res, next) {
   }
 }
 
+// Allows guests while attaching an active user when a valid app token is sent.
+async function optionalUser(req, res, next) {
+  const header = req.headers.authorization;
+  if (!header) return next();
+  if (!header.startsWith('Bearer ')) {
+    return error(res, { statusCode: 401, message: 'Not authorized, invalid authorization header' });
+  }
+
+  let decoded;
+  try {
+    decoded = jwt.verify(header.split(' ')[1], process.env.JWT_SECRET);
+  } catch (_err) {
+    return error(res, { statusCode: 401, message: 'Not authorized, invalid or expired token' });
+  }
+  if (!decoded || typeof decoded.id !== 'string' || !decoded.id) {
+    return error(res, { statusCode: 401, message: 'Not authorized, invalid user token' });
+  }
+
+  try {
+    const user = await User.findById(decoded.id);
+    if (!user) return error(res, { statusCode: 401, message: 'User not found' });
+    if (user.status === 'deactivated') {
+      return error(res, { statusCode: 403, message: 'Your account has been deactivated' });
+    }
+    req.user = user;
+    return next();
+  } catch (err) {
+    return next(err);
+  }
+}
+
 // Like protectUser, but does not fail the request when no/invalid token is
 // supplied. Useful for public list endpoints that want to know `isOwner`.
 async function attachUserIfPresent(req, _res, next) {
@@ -71,4 +102,4 @@ async function protectAdmin(req, res, next) {
   }
 }
 
-module.exports = { protectUser, attachUserIfPresent, protectAdmin };
+module.exports = { protectUser, optionalUser, attachUserIfPresent, protectAdmin };

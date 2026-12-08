@@ -3,6 +3,10 @@ const { error } = require('../utils/apiResponse');
 // Catches errors thrown inside multer (file too big, too many files, bad
 // type) as well as anything passed to next(err) from controllers.
 function errorHandler(err, _req, res, _next) {
+  if (err instanceof SyntaxError && err.status === 400 && Object.hasOwn(err, 'body')) {
+    return error(res, { statusCode: 400, message: 'Invalid JSON request body' });
+  }
+
   console.error(err);
 
   if (

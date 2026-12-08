@@ -43,4 +43,7 @@ const tradeUpload = makeUploader('trade', 5);
 // Market ads: "Select up to 4 photos"
 const marketUpload = makeUploader('market', 4);
 
-module.exports = { tradeUpload, marketUpload };
+// Business Hub sell listings: up to 4 photos
+const businessUpload = makeUploader('business', 4);
+
+module.exports = { tradeUpload, marketUpload, businessUpload };

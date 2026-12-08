@@ -111,6 +111,25 @@ review. Passwords and other private authentication data are never included.
 Rate submissions are limited to five requests per authenticated user per minute
 per server process.
 
+### Contact requests
+
+`POST /api/v1/contact-requests` accepts guest submissions and optionally
+associates a signed-in app user from a valid user Bearer token. Any user ID in
+the request body is ignored. The required JSON fields are `name` (2-100
+characters), `contact` (an Indian 10-digit mobile number or email address),
+`topic` (`mandi`, `bug`, `account`, or `other`), and `message` (up to 2000
+characters). New submissions are stored with status `new` and return HTTP 201.
+
+| Method | Route | Auth | Purpose |
+|---|---|---|---|
+| POST | /api/v1/contact-requests | Optional user token | Submit contact request |
+| GET | /api/v1/admin/contact-requests?page=&limit=&status=&topic=&from=&to=&search= | Admin token | Paginated contact request list |
+| PATCH | /api/v1/admin/contact-requests/:id | Admin token, `{ "status": "in_progress" }` | Update status to `new`, `in_progress`, or `resolved` |
+
+The admin list supports exact `status` and `topic` filters, inclusive UTC
+calendar-date filters `from` and `to` in `YYYY-MM-DD` format, and case-insensitive
+`search` across name, contact, topic, and message.
+
 ### Notifications (app)
 | Method | Route | Auth |
 |---|---|---|
