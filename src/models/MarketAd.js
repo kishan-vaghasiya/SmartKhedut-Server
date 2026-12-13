@@ -39,6 +39,7 @@ const mongoose = require('mongoose');
 // ones relevant to the group the user picked.
 const marketAdSchema = new mongoose.Schema(
   {
+    expiresAt: { type: Date },
     title: { type: String, required: true, trim: true },
     category: { type: mongoose.Schema.Types.ObjectId, ref: 'MarketCategory', required: true },
     postGroup: { type: String, enum: ['pashu', 'krushi', 'yantra'], default: 'yantra' },
@@ -76,5 +77,6 @@ const marketAdSchema = new mongoose.Schema(
 );
 
 marketAdSchema.index({ title: 'text', location: 'text' });
+marketAdSchema.index({ expiresAt: 1 });
 
 module.exports = mongoose.model('MarketAd', marketAdSchema);

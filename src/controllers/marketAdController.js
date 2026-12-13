@@ -35,7 +35,7 @@
 
 //   const [ads, total] = await Promise.all([
 //     MarketAd.find(filter)
-//       .populate('category', 'name nameEn slug icon group')
+//       .populate('category', 'name nameEn slug icon iconImage group')
 //       .populate('postedByUser', 'username mobile location verified')
 //       .sort(sortBy)
 //       .skip(skip)
@@ -52,7 +52,7 @@
 
 // const getAd = asyncHandler(async (req, res) => {
 //   const ad = await MarketAd.findById(req.params.id)
-//     .populate('category', 'name nameEn slug icon group')
+//     .populate('category', 'name nameEn slug icon iconImage group')
 //     .populate('postedByUser', 'username mobile location verified');
 //   if (!ad) return error(res, { statusCode: 404, message: 'Advertisement not found' });
 //   return success(res, { message: 'Advertisement fetched', data: serialize(req, ad) });
@@ -65,7 +65,7 @@
 //   if (req.query.status) filter.status = req.query.status;
 
 //   const [ads, total] = await Promise.all([
-//     MarketAd.find(filter).populate('category', 'name nameEn slug icon group').sort({ createdAt: -1 }).skip(skip).limit(limit),
+//     MarketAd.find(filter).populate('category', 'name nameEn slug icon iconImage group').sort({ createdAt: -1 }).skip(skip).limit(limit),
 //     MarketAd.countDocuments(filter),
 //   ]);
 
@@ -110,7 +110,7 @@
 //   });
 
 //   const populated = await ad.populate([
-//     { path: 'category', select: 'name nameEn slug icon group' },
+//     { path: 'category', select: 'name nameEn slug icon iconImage group' },
 //     { path: 'postedByUser', select: 'username mobile location verified' },
 //   ]);
 
@@ -171,7 +171,7 @@
 
 //   const [ads, total] = await Promise.all([
 //     MarketAd.find(filter)
-//       .populate('category', 'name nameEn slug icon group')
+//       .populate('category', 'name nameEn slug icon iconImage group')
 //       .populate('postedByUser', 'username mobile location verified')
 //       .sort({ createdAt: -1 })
 //       .skip(skip)
@@ -237,7 +237,7 @@
 //     verified: verified === undefined ? true : verified,
 //   });
 
-//   const populated = await ad.populate({ path: 'category', select: 'name nameEn slug icon group' });
+//   const populated = await ad.populate({ path: 'category', select: 'name nameEn slug icon iconImage group' });
 //   return success(res, { statusCode: 201, message: 'Advertisement created', data: serialize(req, populated) });
 // });
 
@@ -273,7 +273,7 @@
 //   }
 
 //   await ad.save();
-//   const populated = await ad.populate({ path: 'category', select: 'name nameEn slug icon group' });
+//   const populated = await ad.populate({ path: 'category', select: 'name nameEn slug icon iconImage group' });
 //   return success(res, { message: 'Advertisement updated', data: serialize(req, populated) });
 // });
 
@@ -303,6 +303,7 @@ const asyncHandler = require('../middleware/asyncHandler');
 const { success, error } = require('../utils/apiResponse');
 const { getPagination, buildPaginationMeta } = require('../utils/pagination');
 const { toPublicUrl } = require('../utils/fileUrl');
+const { addUnexpiredFilter, getPostExpiryDate, isPostExpired } = require('../utils/postExpiry');
 
 // A category's `group` (Livestock, Animals, Crops, Machinery, Vehicles,
 // Tools, Irrigation) collapses down to one of the 3 posting groups the app
@@ -356,7 +357,11 @@ function groupFields(postGroup, body) {
 
 function serialize(req, ad) {
   const obj = ad.toObject ? ad.toObject() : ad;
-  return { ...obj, photos: (obj.photos || []).map((p) => toPublicUrl(req, p)) };
+  return {
+    ...obj,
+    expiresAt: obj.expiresAt || (obj.createdAt ? getPostExpiryDate(obj.createdAt) : null),
+    photos: (obj.photos || []).map((p) => toPublicUrl(req, p)),
+  };
 }
 
 // GET /api/market/ads?page=&limit=&category=&group=&postGroup=&search=&location=&status=&sort=
@@ -365,6 +370,7 @@ const listAds = asyncHandler(async (req, res) => {
   const { category, search, location, sort, group, postGroup } = req.query;
 
   const filter = { status: req.query.status || 'active' };
+  addUnexpiredFilter(filter);
   if (category) filter.category = category;
   if (location) filter.location = new RegExp(location, 'i');
   if (search) filter.$text = { $search: search };
@@ -389,7 +395,7 @@ const listAds = asyncHandler(async (req, res) => {
 
   const [ads, total] = await Promise.all([
     MarketAd.find(filter)
-      .populate('category', 'name nameEn slug icon group')
+      .populate('category', 'name nameEn slug icon iconImage group')
       .populate('postedByUser', 'username mobile location verified')
       .sort(sortBy)
       .skip(skip)
@@ -406,9 +412,9 @@ const listAds = asyncHandler(async (req, res) => {
 
 const getAd = asyncHandler(async (req, res) => {
   const ad = await MarketAd.findById(req.params.id)
-    .populate('category', 'name nameEn slug icon group')
+    .populate('category', 'name nameEn slug icon iconImage group')
     .populate('postedByUser', 'username mobile location verified');
-  if (!ad) return error(res, { statusCode: 404, message: 'Advertisement not found' });
+  if (!ad || isPostExpired(ad)) return error(res, { statusCode: 404, message: 'Advertisement not found' });
   return success(res, { message: 'Advertisement fetched', data: serialize(req, ad) });
 });
 
@@ -416,10 +422,11 @@ const getAd = asyncHandler(async (req, res) => {
 const listMyAds = asyncHandler(async (req, res) => {
   const { page, limit, skip } = getPagination(req.query);
   const filter = { postedByUser: req.user._id };
+  addUnexpiredFilter(filter);
   if (req.query.status) filter.status = req.query.status;
 
   const [ads, total] = await Promise.all([
-    MarketAd.find(filter).populate('category', 'name nameEn slug icon group').sort({ createdAt: -1 }).skip(skip).limit(limit),
+    MarketAd.find(filter).populate('category', 'name nameEn slug icon iconImage group').sort({ createdAt: -1 }).skip(skip).limit(limit),
     MarketAd.countDocuments(filter),
   ]);
 
@@ -448,6 +455,7 @@ const createAd = asyncHandler(async (req, res) => {
   const photos = files.map((f) => `/uploads/market/${f.filename}`);
 
   const resolvedGroup = resolvePostGroup(categoryDoc, postGroup);
+  const createdAt = new Date();
 
   const ad = await MarketAd.create({
     title,
@@ -462,11 +470,13 @@ const createAd = asyncHandler(async (req, res) => {
     postedByUser: req.user._id,
     postedBy: 'farmer',
     status: 'active',
+    createdAt,
+    expiresAt: getPostExpiryDate(createdAt),
     ...groupFields(resolvedGroup, req.body),
   });
 
   const populated = await ad.populate([
-    { path: 'category', select: 'name nameEn slug icon group' },
+    { path: 'category', select: 'name nameEn slug icon iconImage group' },
     { path: 'postedByUser', select: 'username mobile location verified' },
   ]);
 
@@ -512,7 +522,7 @@ const updateAd = asyncHandler(async (req, res) => {
   ad.status = 'active';
   await ad.save();
 
-  const populated = await ad.populate({ path: 'category', select: 'name nameEn slug icon group' });
+  const populated = await ad.populate({ path: 'category', select: 'name nameEn slug icon iconImage group' });
   return success(res, { message: 'Advertisement updated', data: serialize(req, populated) });
 });
 
@@ -539,7 +549,7 @@ const adminListAds = asyncHandler(async (req, res) => {
 
   const [ads, total] = await Promise.all([
     MarketAd.find(filter)
-      .populate('category', 'name nameEn slug icon group')
+      .populate('category', 'name nameEn slug icon iconImage group')
       .populate('postedByUser', 'username mobile location verified')
       .sort({ createdAt: -1 })
       .skip(skip)
@@ -593,6 +603,7 @@ const adminCreateAd = asyncHandler(async (req, res) => {
   }
 
   const resolvedGroup = resolvePostGroup(categoryDoc, postGroup);
+  const createdAt = new Date();
 
   const ad = await MarketAd.create({
     title,
@@ -607,10 +618,12 @@ const adminCreateAd = asyncHandler(async (req, res) => {
     postedBy: 'admin',
     status: status || 'active',
     verified: verified === undefined ? true : verified,
+    createdAt,
+    expiresAt: getPostExpiryDate(createdAt),
     ...groupFields(resolvedGroup, req.body),
   });
 
-  const populated = await ad.populate({ path: 'category', select: 'name nameEn slug icon group' });
+  const populated = await ad.populate({ path: 'category', select: 'name nameEn slug icon iconImage group' });
   return success(res, { statusCode: 201, message: 'Advertisement created', data: serialize(req, populated) });
 });
 
@@ -654,7 +667,7 @@ const adminUpdateAd = asyncHandler(async (req, res) => {
   }
 
   await ad.save();
-  const populated = await ad.populate({ path: 'category', select: 'name nameEn slug icon group' });
+  const populated = await ad.populate({ path: 'category', select: 'name nameEn slug icon iconImage group' });
   return success(res, { message: 'Advertisement updated', data: serialize(req, populated) });
 });
 

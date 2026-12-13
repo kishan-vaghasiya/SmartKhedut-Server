@@ -1,4 +1,4 @@
-const POST_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
+const POST_LIFETIME_MS = 45 * 24 * 60 * 60 * 1000;
 const POST_REMINDER_LEAD_MS = 3 * 24 * 60 * 60 * 1000;
 
 function getPostExpiryDate(createdAt) {

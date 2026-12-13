@@ -7,7 +7,7 @@ const {
   addUnexpiredFilter,
 } = require('../src/utils/postExpiry');
 
-test('post expiry is exactly 30 days after creation', () => {
+test('post expiry is exactly 45 days after creation', () => {
   const createdAt = new Date('2026-01-01T12:00:00.000Z');
   const expiresAt = getPostExpiryDate(createdAt);
 
@@ -22,7 +22,7 @@ test('posts without an expiresAt value use createdAt for expiry checks', () => {
   assert.equal(isPostExpired({ createdAt }, getPostExpiryDate(createdAt)), true);
 });
 
-test('unexpired filter excludes legacy posts older than 30 days', () => {
+test('unexpired filter excludes legacy posts older than 45 days', () => {
   const now = new Date('2026-02-01T12:00:00.000Z');
   const filter = addUnexpiredFilter({}, now);
 

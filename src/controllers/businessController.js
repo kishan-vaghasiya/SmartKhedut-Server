@@ -17,7 +17,7 @@ const toBool = (v) => v === true || v === 'true' || v === '1';
 const toNum = (v) => (v === undefined || v === null || v === '' ? null : Number(v));
 const publicNotExpired = () => ({ status: 'active', expiresAt: { $gt: new Date() } });
 
-function serializeListing(req, doc, { savedIds = new Set() } = {}) {
+function serializeListing(req, doc, { savedIds = new Set(), includeContact = false } = {}) {
   const o = doc.toObject ? doc.toObject() : { ...doc };
   const owner = o.owner && o.owner._id ? o.owner : null;
   const ownerId = owner ? String(owner._id) : String(o.owner);
@@ -39,6 +39,12 @@ function serializeListing(req, doc, { savedIds = new Set() } = {}) {
     businessName: o.businessName || (owner && owner.username) || '',
     isOwner: !!(req.user && String(req.user._id) === ownerId),
     isSaved: savedIds.has(String(o._id)),
+    // Direct contact: only when the owner chose "call" / "whatsapp" on the listing AND the viewer is logged in.
+    // With the default "in_app" preference the number stays hidden until an enquiry is accepted.
+    contactMobile:
+      includeContact && req.user && owner && String(req.user._id) !== ownerId && o.contactPreference !== 'in_app'
+        ? owner.mobile || undefined
+        : undefined,
   };
 }
 
@@ -159,7 +165,7 @@ const listMine = asyncHandler(async (req, res) => {
 // GET /api/business/listings/:id
 const getListing = asyncHandler(async (req, res) => {
   if (!isId(req.params.id)) return error(res, { statusCode: 404, message: 'Listing not found' });
-  const doc = await BusinessListing.findById(req.params.id).populate('owner', OWNER_FIELDS);
+  const doc = await BusinessListing.findById(req.params.id).populate('owner', `${OWNER_FIELDS} mobile`);
   const isOwner = doc && req.user && String(doc.owner._id) === String(req.user._id);
   if (!doc || (!isOwner && (doc.status !== 'active' || doc.expiresAt <= new Date()))) {
     return error(res, { statusCode: 404, message: 'Listing not found' });
@@ -171,7 +177,7 @@ const getListing = asyncHandler(async (req, res) => {
   }
   return success(res, {
     message: 'Listing fetched',
-    data: { ...serializeListing(req, doc, { savedIds }), myEnquiry },
+    data: { ...serializeListing(req, doc, { savedIds, includeContact: true }), myEnquiry },
   });
 });
 

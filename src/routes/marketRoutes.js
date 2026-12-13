@@ -1,6 +1,7 @@
 const express = require('express');
 const {
   listCategories,
+  listIconLibrary,
   getCategory,
   createCategory,
   updateCategory,
@@ -20,11 +21,12 @@ const {
   adminDeleteAd,
 } = require('../controllers/marketAdController');
 const { protectUser, protectAdmin } = require('../middleware/auth');
-const { marketUpload } = require('../middleware/upload');
+const { marketUpload, categoryIconUpload } = require('../middleware/upload');
 
 const router = express.Router();
 
 // ---- Public: categories ----
+router.get('/market/category-icons', listIconLibrary);
 router.get('/market/categories', listCategories);
 router.get('/market/categories/:id', getCategory);
 
@@ -39,8 +41,8 @@ router.put('/market/ads/:id', protectUser, marketUpload.array('photos'), updateA
 router.delete('/market/ads/:id', protectUser, deleteAd);
 
 // ---- Admin ----
-router.post('/admin/market/categories', protectAdmin, createCategory);
-router.put('/admin/market/categories/:id', protectAdmin, updateCategory);
+router.post('/admin/market/categories', protectAdmin, categoryIconUpload.array('iconFile'), createCategory);
+router.put('/admin/market/categories/:id', protectAdmin, categoryIconUpload.array('iconFile'), updateCategory);
 router.delete('/admin/market/categories/:id', protectAdmin, deleteCategory);
 
 router.get('/admin/market/ads', protectAdmin, adminListAds);

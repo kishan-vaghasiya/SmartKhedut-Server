@@ -32,7 +32,7 @@ async function populateSavedPosts(savedPosts) {
         model: TradePost,
         match: buildAvailableTradeFilter({ $in: tradeEntries.map((saved) => saved.postId) }),
         populate: [
-          { path: 'category', select: 'name nameEn slug icon' },
+          { path: 'category', select: 'name nameEn slug icon iconImage' },
           { path: 'seller', select: 'username mobile location verified' },
         ],
       })
@@ -46,7 +46,7 @@ async function populateSavedPosts(savedPosts) {
           status: 'active',
         },
         populate: [
-          { path: 'category', select: 'name nameEn slug icon group' },
+          { path: 'category', select: 'name nameEn slug icon iconImage group' },
           { path: 'postedByUser', select: 'username mobile location verified' },
         ],
       })

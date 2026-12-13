@@ -1,4 +1,5 @@
 const TradePost = require('../models/TradePost');
+const MarketAd = require('../models/MarketAd');
 const User = require('../models/User');
 const Notification = require('../models/Notification');
 const { sendToTokens } = require('../utils/pushNotification');
@@ -15,7 +16,7 @@ async function sendExpiryReminder(post, now) {
   try {
     const user = post.seller;
     const title = 'તમારી પોસ્ટ 3 દિવસમાં સમાપ્ત થશે';
-    const body = `"${post.name}" પોસ્ટ 30 દિવસની મર્યાદા પછી દૂર થશે.`;
+    const body = `"${post.name}" પોસ્ટ 45 દિવસની મર્યાદા પછી દૂર થશે.`;
     let delivery = { successCount: 0, failureCount: 0, invalidTokens: [], error: '' };
 
     if (user.fcmToken) {
@@ -101,7 +102,15 @@ async function runTradePostExpiryJob(now = new Date()) {
   });
   stats.postsDeleted = deletion.deletedCount;
 
-  if (stats.remindersSent || stats.remindersFailed || stats.postsDeleted) {
+  const marketDeletion = await MarketAd.deleteMany({
+    $or: [
+      { expiresAt: { $lte: now } },
+      { expiresAt: { $exists: false }, createdAt: { $lte: expiryCutoff } },
+    ],
+  });
+  stats.marketAdsDeleted = marketDeletion.deletedCount;
+
+  if (stats.remindersSent || stats.remindersFailed || stats.postsDeleted || stats.marketAdsDeleted) {
     console.log('[trade-post-expiry] run finished', stats);
   }
   return stats;

@@ -2,10 +2,27 @@ const TradeCategory = require('../models/TradeCategory');
 const TradePost = require('../models/TradePost');
 const asyncHandler = require('../middleware/asyncHandler');
 const { success, error } = require('../utils/apiResponse');
+const { isAllowedIconPath, listBuiltInIcons, defaultTradeIconFor } = require('../utils/categoryDefaultIcons');
 
 function slugify(text) {
   return text.toString().toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 }
+
+// iconImage can come from: an uploaded file (field "iconFile"), a built-in
+// icon path chosen in the admin picker, or "" to clear it.
+function resolveIconImage(req) {
+  const file = req.files && req.files[0];
+  if (file) return `/uploads/category-icons/${file.filename}`;
+  const v = req.body.iconImage;
+  if (v === undefined) return undefined;
+  if (v === '' || v === 'null') return '';
+  return isAllowedIconPath(v) ? v : undefined;
+}
+
+// GET /api/trade/category-icons  (public) — built-in icon library for the admin picker
+const listIconLibrary = asyncHandler(async (_req, res) => {
+  return success(res, { message: 'Icon library fetched', data: listBuiltInIcons('trade') });
+});
 
 // GET /api/trade/categories  (public) — used to fill the "Type" dropdown
 const listCategories = asyncHandler(async (req, res) => {
@@ -42,7 +59,12 @@ const createCategory = asyncHandler(async (req, res) => {
   const exists = await TradeCategory.findOne({ slug });
   if (exists) return error(res, { statusCode: 409, message: 'A category with this name already exists' });
 
-  const category = await TradeCategory.create({ name, nameEn, nameHi, namePa, nameMr, slug, icon, active });
+  let iconImage = resolveIconImage(req);
+  if (!iconImage) iconImage = defaultTradeIconFor({ slug, name }) || '';
+  const category = await TradeCategory.create({
+    name, nameEn, nameHi, namePa, nameMr, slug, icon, iconImage,
+    active: active === undefined ? undefined : active === true || active === 'true',
+  });
   return success(res, { statusCode: 201, message: 'Trade category created', data: category });
 });
 
@@ -61,7 +83,9 @@ const updateCategory = asyncHandler(async (req, res) => {
   if (namePa !== undefined) category.namePa = namePa;
   if (nameMr !== undefined) category.nameMr = nameMr;
   if (icon !== undefined) category.icon = icon;
-  if (active !== undefined) category.active = active;
+  if (active !== undefined) category.active = active === true || active === 'true';
+  const iconImage = resolveIconImage(req);
+  if (iconImage !== undefined) category.iconImage = iconImage;
 
   await category.save();
   return success(res, { message: 'Trade category updated', data: category });
@@ -84,4 +108,4 @@ const deleteCategory = asyncHandler(async (req, res) => {
   return success(res, { message: 'Trade category deleted' });
 });
 
-module.exports = { listCategories, getCategory, createCategory, updateCategory, deleteCategory, slugify };
+module.exports = { listIconLibrary, listCategories, getCategory, createCategory, updateCategory, deleteCategory, slugify };

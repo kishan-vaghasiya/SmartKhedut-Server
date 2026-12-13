@@ -9,7 +9,10 @@ const tradeCategorySchema = new mongoose.Schema(
     namePa: { type: String, default: '', trim: true }, // ਸਬਜ਼ੀਆਂ (optional, falls back to nameHi/nameEn)
     nameMr: { type: String, default: '', trim: true }, // भाजीपाला (optional, falls back to nameHi/nameEn)
     slug: { type: String, required: true, unique: true, lowercase: true, trim: true }, // vegetables
-    icon: { type: String, default: '🌾' },
+    icon: { type: String, default: '🌾' }, // emoji fallback
+    // Picture icon: built-in (/category-icons/trade/grains.jpg) or admin upload
+    // (/uploads/category-icons/xyz.png). Empty => app uses its bundled picture.
+    iconImage: { type: String, default: '', trim: true },
     active: { type: Boolean, default: true },
   },
   { timestamps: true },

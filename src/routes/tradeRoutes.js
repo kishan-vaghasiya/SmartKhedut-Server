@@ -1,6 +1,7 @@
 const express = require('express');
 const {
   listCategories,
+  listIconLibrary,
   getCategory,
   createCategory,
   updateCategory,
@@ -20,11 +21,12 @@ const {
   adminDeletePost,
 } = require('../controllers/tradePostController');
 const { protectUser, protectAdmin } = require('../middleware/auth');
-const { tradeUpload } = require('../middleware/upload');
+const { tradeUpload, categoryIconUpload } = require('../middleware/upload');
 
 const router = express.Router();
 
 // ---- Public: categories ----
+router.get('/trade/category-icons', listIconLibrary);
 router.get('/trade/categories', listCategories);
 router.get('/trade/categories/:id', getCategory);
 
@@ -44,8 +46,8 @@ router.put(
 router.delete('/trade/posts/:id', protectUser, deletePost);
 
 // ---- Admin ----
-router.post('/admin/trade/categories', protectAdmin, createCategory);
-router.put('/admin/trade/categories/:id', protectAdmin, updateCategory);
+router.post('/admin/trade/categories', protectAdmin, categoryIconUpload.array('iconFile'), createCategory);
+router.put('/admin/trade/categories/:id', protectAdmin, categoryIconUpload.array('iconFile'), updateCategory);
 router.delete('/admin/trade/categories/:id', protectAdmin, deleteCategory);
 
 router.get('/admin/trade/posts', protectAdmin, adminListPosts);

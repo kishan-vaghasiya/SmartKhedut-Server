@@ -9,6 +9,7 @@ const connectDB = require('../config/db');
 const Admin = require('../models/Admin');
 const TradeCategory = require('../models/TradeCategory');
 const MarketCategory = require('../models/MarketCategory');
+const { applyDefaultCategoryIcons, applyDefaultTradeCategoryIcons } = require('../utils/categoryDefaultIcons');
 
 function slugify(text) {
   return text.toString().toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
@@ -88,6 +89,8 @@ async function run() {
     if (!exists) await MarketCategory.create({ ...cat, slug });
   }
   console.log(`Market categories ready (${marketCategories.length}).`);
+  const iconed = (await applyDefaultCategoryIcons()) + (await applyDefaultTradeCategoryIcons());
+  console.log(`Default picture icons set on ${iconed} categories.`);
 
   console.log('Seed complete.');
   await mongoose.connection.close();

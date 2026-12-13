@@ -46,4 +46,7 @@ const marketUpload = makeUploader('market', 4);
 // Business Hub sell listings: up to 4 photos
 const businessUpload = makeUploader('business', 4);
 
-module.exports = { tradeUpload, marketUpload, businessUpload };
+// Market category icon (admin uploads one PNG/JPG/WEBP per category)
+const categoryIconUpload = makeUploader('category-icons', 1);
+
+module.exports = { tradeUpload, marketUpload, businessUpload, categoryIconUpload };
