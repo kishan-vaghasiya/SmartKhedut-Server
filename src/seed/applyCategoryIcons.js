@@ -1,7 +1,3 @@
-// One-shot: gives every market category that has no picture yet its built-in
-// AVSARA icon. Never overwrites an icon the admin already chose.
-//
-// Usage: npm run seed:icons
 require('dotenv').config();
 const mongoose = require('mongoose');
 const connectDB = require('../config/db');

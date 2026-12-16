@@ -12,7 +12,7 @@ const { errorHandler, notFound } = require('./src/middleware/errorHandler');
 
 const app = express();
 
-getFirebaseAdmin(); // logs a clear warning at boot if push notifications aren't configured yet
+getFirebaseAdmin(); 
 
 app.use(cors());
 app.use(express.json());

@@ -6,9 +6,6 @@ const TradeCategory = require('../models/TradeCategory');
 const ICON_DIR = path.join(__dirname, '..', '..', 'public', 'category-icons');
 const ICON_URL_BASE = '/category-icons';
 
-// Built-in AVSARA icon for every market category. Matched by slug (from the
-// English name) OR by the Gujarati name, so categories the admin renamed a
-// little still get the right picture.
 const DEFAULTS = [
   { file: 'cow.png', slugs: ['cow'], names: ['ગાય'] },
   { file: 'buffalo.png', slugs: ['buffalo'], names: ['ભેંસ'] },
@@ -38,7 +35,6 @@ const DEFAULTS = [
   { file: 'power_tiller_saneda.png', slugs: ['saneda'], names: ['સનેડા'] },
 ];
 
-// Built-in pictures for the Trade tab chips (Vegetables, Grains, ...).
 const TRADE_DEFAULTS = [
   { file: 'vegetables.jpg', slugs: ['vegetables', 'vegetable'], names: ['શાકભાજી'] },
   { file: 'grains.jpg', slugs: ['grains', 'grain'], names: ['અનાજ'] },
@@ -63,8 +59,6 @@ function defaultIconFor(category) {
   return hit ? `${ICON_URL_BASE}/${hit.file}` : '';
 }
 
-// Sets `iconImage` ONLY where it is still empty, so an icon the admin
-// uploaded or picked is never overwritten. Safe to run on every boot.
 async function applyDefaultCategoryIcons() {
   const empty = await MarketCategory.find({ $or: [{ iconImage: '' }, { iconImage: null }, { iconImage: { $exists: false } }] });
   let updated = 0;

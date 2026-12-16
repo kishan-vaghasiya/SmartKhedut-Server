@@ -1,8 +1,3 @@
-// One-shot seeder: creates the default admin + the Trade/Market category
-// lists so the app's dropdowns and the admin panel's category pages have
-// real data to show immediately. Safe to re-run — it skips what exists.
-//
-// Usage: npm run seed
 require('dotenv').config();
 const mongoose = require('mongoose');
 const connectDB = require('../config/db');
